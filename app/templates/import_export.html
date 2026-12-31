@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Import / Export</h1>
+<h2>Export</h2>
+<ul>
+  <li><a class="btn" href="{{ url_for('exports.csv_export') }}">Export all transactions (CSV)</a></li>
+  <li><a class="btn" href="{{ url_for('exports.excel_export') }}">Export all transactions (Excel)</a></li>
+  <li><a class="btn" href="{{ url_for('exports.summary_csv') }}">Export category summary (CSV)</a></li>
+</ul>
+
+<h2>Import CSV</h2>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('exports.csv_import') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p>Required headers: <code>date, description, amount</code>. Optional: <code>type, category, payment_method, notes</code>.</p>
+  <input type="file" name="file" accept=".csv" required>
+  <button class="btn primary" type="submit">Preview</button>
+</form>
+
+{% if preview %}
+  <h3>Preview ({{ preview.total }} valid rows)</h3>
+  {% if preview.errors %}
+    <div class="flash flash-error">
+      {% for e in preview.errors %}<div>{{ e }}</div>{% endfor %}
+    </div>
+  {% endif %}
+  <table class="tbl">
+    <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Description</th><th>Category</th></tr></thead>
+    <tbody>
+    {% for r in preview.rows %}
+      <tr>
+        <td>{{ r.date }}</td><td>{{ r.transaction_type }}</td>
+        <td>{{ r.amount_paise|inr }}</td><td>{{ r.description }}</td><td>{{ r.category or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('exports.csv_import') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="confirm" value="1">
+    <input type="file" name="file" accept=".csv" required>
+    <button class="btn primary" type="submit">Confirm import</button>
+  </form>
+{% endif %}
+{% endblock %}

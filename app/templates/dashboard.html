@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+{% if empty %}
+<div class="empty-state">
+  <h2>No transactions yet</h2>
+  <p>Add your first transaction or import a CSV to get started.</p>
+  <a class="btn primary" href="{{ url_for('transactions.new') }}">Add transaction</a>
+  <a class="btn" href="{{ url_for('exports.index') }}">Import CSV</a>
+</div>
+{% else %}
+<div class="cards">
+  <div class="card"><div class="label">Total Expenses</div>
+    <div class="value">{{ dash.totals.expense_paise|inr }}</div></div>
+  <div class="card"><div class="label">Total Income</div>
+    <div class="value">{{ dash.totals.income_paise|inr }}</div></div>
+  <div class="card"><div class="label">Net Cash Flow</div>
+    <div class="value">{{ dash.totals.net_paise|inr }}</div></div>
+  <div class="card"><div class="label">Transactions</div>
+    <div class="value">{{ dash.totals.total_count }}</div></div>
+  <div class="card"><div class="label">Average Expense</div>
+    <div class="value">{{ dash.totals.avg_expense_paise|inr }}</div></div>
+  <div class="card"><div class="label">Largest Expense</div>
+    <div class="value">{% if dash.largest %}{{ dash.largest.amount_paise|inr }}{% else %}—{% endif %}</div></div>
+</div>
+<div class="charts">
+  <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+  <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
+</div>
+<h2>Category breakdown</h2>
+<table class="tbl">
+  <thead><tr><th>Category</th><th>Total</th><th>Txns</th><th>Avg</th><th>%</th></tr></thead>
+  <tbody>
+  {% for c in dash.categories %}
+    <tr><td>{{ c.name }}</td><td>{{ c.total_paise|inr }}</td>
+    <td>{{ c.count }}</td><td>{{ c.avg_paise|inr }}</td><td>{{ c.pct }}%</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const catData = {{ dash.categories|tojson }};
+const dailyData = {{ dash.daily|tojson }};
+initPie('catChart', catData);
+initLine('dailyChart', dailyData);
+</script>
+{% endblock %}

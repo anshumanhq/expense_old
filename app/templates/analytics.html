@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<h1>Analytics</h1>
+<form method="get" class="filters">
+  <select name="period">
+    {% for p in ['this_month','last_month','this_week','last_week','last_3_months',
+                 'last_6_months','this_year','last_year','specific_month','custom','all'] %}
+      <option value="{{ p }}" {% if filters.period==p %}selected{% endif %}>{{ p.replace('_',' ') }}</option>
+    {% endfor %}
+  </select>
+  <input type="number" name="year" placeholder="Year" value="{{ filters.year or '' }}" style="width:80px">
+  <input type="number" name="month" placeholder="Month" value="{{ filters.month or '' }}" style="width:70px">
+  <input type="date" name="start" value="{{ filters.start or '' }}">
+  <input type="date" name="end" value="{{ filters.end or '' }}">
+  <select name="type">
+    <option value="all" {% if filters.type=='all' %}selected{% endif %}>All</option>
+    <option value="debit" {% if filters.type=='debit' %}selected{% endif %}>Debit</option>
+    <option value="credit" {% if filters.type=='credit' %}selected{% endif %}>Credit</option>
+    <option value="transfer" {% if filters.type=='transfer' %}selected{% endif %}>Transfer</option>
+  </select>
+  <select name="category_id">
+    <option value="">All categories</option>
+    {% for c in categories %}
+      <option value="{{ c.id }}" {% if filters.category_id==c.id %}selected{% endif %}>{{ c.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="number" name="min_amount" placeholder="Min ₹" step="0.01" value="{{ filters.min_amount or '' }}">
+  <input type="number" name="max_amount" placeholder="Max ₹" step="0.01" value="{{ filters.max_amount or '' }}">
+  <input type="text" name="keyword" placeholder="Search" value="{{ filters.keyword or '' }}">
+  <button class="btn primary" type="submit">Apply</button>
+  <a class="btn" href="{{ url_for('analytics.index') }}">Reset</a>
+</form>
+
+<p>Active period: <b>{{ dash.start or '—' }}</b> → <b>{{ dash.end or '—' }}</b></p>
+
+<div class="cards">
+  <div class="card"><div class="label">Expenses</div><div class="value">{{ dash.totals.expense_paise|inr }}</div></div>
+  <div class="card"><div class="label">Income</div><div class="value">{{ dash.totals.income_paise|inr }}</div></div>
+  <div class="card"><div class="label">Net</div><div class="value">{{ dash.totals.net_paise|inr }}</div></div>
+  <div class="card"><div class="label">Transfers</div><div class="value">{{ dash.totals.transfer_paise|inr }}</div></div>
+</div>
+
+<div class="charts">
+  <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+  <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
+</div>
+
+<h2>Ask AI about this data</h2>
+<form id="ask-form" class="filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for k in ['period','year','month','start','end','type','category_id','min_amount','max_amount','keyword'] %}
+    <input type="hidden" name="{{ k }}" value="{{ active_filters.get(k, '') }}">
+  {% endfor %}
+  <input type="text" name="question" placeholder="e.g. Where did I spend most this month?" style="flex:1">
+  <button class="btn primary" type="submit">Ask</button>
+</form>
+<div id="ask-result" class="panel"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const catData = {{ dash.categories|tojson }};
+const dailyData = {{ dash.daily|tojson }};
+initPie('catChart', catData);
+initLine('dailyChart', dailyData);
+
+document.getElementById('ask-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const r = await fetch("{{ url_for('analytics.ask') }}", {method:'POST', body: fd});
+  const data = await r.json();
+  const box = document.getElementById('ask-result');
+  box.textContent = data.answer || data.error || 'No response';
+});
+</script>
+{% endblock %}

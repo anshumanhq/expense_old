@@ -1,0 +1,15 @@
+.env
+instance/
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.pytest_cache/
+venv/
+.venv/
+backups/
+exports/
+import-data/*.csv
+*.log
+.DS_Store

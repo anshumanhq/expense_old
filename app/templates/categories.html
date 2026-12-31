@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Categories</h1>
+<form method="post" class="filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input name="name" placeholder="Name" required>
+  <select name="type">
+    <option value="expense">expense</option>
+    <option value="income">income</option>
+    <option value="transfer">transfer</option>
+  </select>
+  <input name="color" placeholder="#6366f1" value="#6366f1" style="width:90px">
+  <input name="icon" placeholder="tag" value="tag" style="width:80px">
+  <input name="subcategories" placeholder="sub1,sub2,sub3" style="flex:1">
+  <button class="btn primary" type="submit">Create</button>
+</form>
+<table class="tbl">
+  <thead><tr><th>Name</th><th>Type</th><th>Subcategories</th><th>Default</th><th></th></tr></thead>
+  <tbody>
+  {% for c in categories %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td>{{ c.type }}</td>
+      <td>{{ c.subcategories }}</td>
+      <td>{{ 'Yes' if c.is_default else 'No' }}</td>
+      <td>
+        {% if not c.is_default %}
+        <form method="post" action="{{ url_for('categories.delete', cat_id=c.id) }}"
+              onsubmit="return confirm('Delete category?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link danger" type="submit">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

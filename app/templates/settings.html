@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Settings</h1>
+<p><b>AI status:</b> {{ 'Enabled' if ai_enabled else 'Disabled or not configured' }}</p>
+<p><b>Model:</b> {{ model }}</p>
+<p><b>API key configured:</b> {{ 'Yes' if api_configured else 'No — add OPENROUTER_API_KEY to .env' }}</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn" name="test_ai" value="1" type="submit">Test AI connection</button>
+</form>
+<p class="muted">
+  Requests sent to OpenRouter are processed by an external service.
+  All local features work when AI is off.
+</p>
+{% endblock %}
