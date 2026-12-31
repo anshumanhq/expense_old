@@ -71,6 +71,13 @@ def csv_import():
 
     headers, rows, errors = import_service.preview_rows(text)
     if request.form.get("confirm") == "1":
+        if errors:
+            flash("Fix all invalid CSV rows before importing. No rows were imported.", "error")
+            return render_template(
+                "import_export.html",
+                preview={"headers": headers, "rows": rows[:50],
+                         "errors": errors, "total": len(rows)},
+            )
         if not rows:
             flash("No valid rows to import.", "error")
             return render_template("import_export.html",

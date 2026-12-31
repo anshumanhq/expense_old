@@ -2,62 +2,70 @@
 
 ## Status
 
-**Not started.** The source repository excludes `instance/expense_tracker.db`; the user reported that it exists on their Windows machine, but that filesystem is not accessible in this session. No migration baseline has been created or stamped, no database has been opened, and no records have been changed.
+**Migration code is implemented and tested on disposable SQLite databases; migration of the actual legacy database is blocked.** The source repository excludes `instance/expense_tracker.db`, and that file is not available in this checkout. No real schema inspection, backup, migration, or financial reconciliation has occurred.
+
+The current Alembic revisions are:
+
+- `bad4acd25a54`: creates the legacy finance schema on a fresh database. If any of the expected legacy finance tables exist, it requires all four (`categories`, `transactions`, `budgets`, `app_settings`) and compares their schema with a fixed baseline. A partial or mismatched schema aborts without recording the baseline.
+- `1acde8a4e631`: adds the Personal OS goals, projects, tasks, journal, and ideas tables. Its downgrade intentionally raises an error to avoid deleting user-authored data.
+- `7d3b91a2c60f`: adds academic years, semesters, subjects, unit/chapter/topic syllabus, study sessions, and assessment records. Its downgrade also refuses to delete user-authored data.
+
+The matching-schema comparison, fresh bootstrap, and academic migration have passed tests on temporary databases. The legacy-fixture test preserved a sample transaction ID, paise amount, and description. This is not evidence that the unavailable real database matches the baseline.
 
 ## Goals and invariants
 
-- Preserve original transaction IDs where feasible, all amounts exactly as integer paise, dates, transaction type, category links, payment/account details, flags, transfer group/destination, notes, creation/update timestamps, and soft-delete timestamps.
-- Preserve categories, budgets, settings, and all other legacy tables.
-- Exclude transfers from income and expenditure totals, consistent with the existing accounting behavior.
+- Preserve original transaction IDs where feasible, integer paise amounts, dates, transaction types, category links, payment/account details, flags, transfer group/destination, notes, timestamps, and soft-delete timestamps.
+- Preserve categories, budgets, settings, and every other existing table and record.
+- Exclude transfers from income and expenditure totals, consistent with existing accounting behavior.
 - Never run a migration against the only copy of the original database.
-- Keep the original file untouched until the migrated copy has passed reconciliation and explicit acceptance.
+- Keep the original immutable until a migrated copy passes reconciliation and is explicitly accepted.
 - Do not invent replacement rows or silently discard malformed/unmapped data.
 
 ## Preconditions
 
-1. Obtain the original database through a secure transfer; do not add it to Git.
-2. Record the source path, file size, modification time, and SHA-256 digest in a private migration log (not in the repository if the details are sensitive).
-3. Identify and stop the application process that can write to the source, or otherwise establish a consistent source snapshot.
-4. Create a backup using Python's `sqlite3.Connection.backup()` API. Do not use `shutil.copy2` as a live-database backup mechanism.
-5. Open the backup read-only and verify `PRAGMA integrity_check`, tables, schema, and queryability. Retain the untouched source and verified backup.
-6. Record per-table row counts, active/deleted transaction counts, transaction totals by type, category totals, month totals, budgets, and migration revision.
-7. Compare the database schema with the checked-in SQLAlchemy model definitions and any available migration scripts. The repository currently has no migration scripts.
+1. Obtain the original database through a secure transfer; do not add it to Git or paste secrets/data into chat.
+2. Record source file size, modification time, and SHA-256 digest in a private migration log.
+3. Establish a consistent snapshot by stopping writers or using SQLite's online backup API.
+4. Create the backup with `sqlite3.Connection.backup()`; do not use a plain file copy as a live-database backup.
+5. Open the backup read-only and verify `PRAGMA integrity_check`, table/schema inspection, and queryability. Retain both the untouched source and verified backup.
+6. Record per-table counts, active/deleted transaction counts, transaction totals by type, category totals, month totals, budgets, and any existing migration revision.
+7. Compare the actual schema with the checked-in finance baseline. If it differs, stop and prepare a database-specific, non-destructive migration; do not stamp or edit the baseline to force acceptance.
 
-## Migration implementation sequence
+## Migration procedure
 
-1. Add and test a repeatable baseline/migration strategy against a disposable copy of the verified backup. Do not call `db.create_all()` as a production migration substitute.
-2. Establish a migration baseline only after confirming it exactly represents the legacy schema. Do not stamp the source or backup based on assumptions.
-3. Run each Alembic migration against a fresh disposable copy; create a pre-migration backup for each trial.
-4. For new Personal OS tables, use forward-only migrations that do not rewrite or delete legacy financial data. Preserve IDs and relationships; use explicit, reversible data transformations only where the target schema requires them.
-5. Import September and October 2026 CSVs only if they are not already represented in the legacy database. Preview field mapping and duplicates, then import each source atomically. Avoid double-importing CSV rows already in the database.
-6. Store a migration/import report with row-level outcomes, anonymized errors where appropriate, and before/after reconciliation values.
-7. Validate the migrated copy, then perform application smoke/regression checks against that copy. Keep original and backup available until the user accepts the result.
+1. Make a disposable working copy of the verified backup. Keep the source and backup read-only.
+2. Run `flask db upgrade` against that copy. A fresh database bootstraps the finance tables; a recognized legacy database must match the baseline exactly. Partial or mismatched finance tables must stop the migration.
+3. Run `flask seed-default-categories` only after a successful upgrade. It initializes defaults for a fresh database and does not replace existing categories.
+4. Confirm the Personal OS revision adds new tables without rewriting legacy financial rows.
+5. Import September/October 2026 CSVs only if they are not already represented in the legacy database. Preview field mappings and duplicates, then import atomically. Explain every imported, skipped, or rejected row; do not double-import.
+6. Save before/after reconciliation and import outcomes in a migration report, with sensitive values kept out of the repository.
+7. Run integrity, migration, and application regression checks against the migrated copy. Preserve the source and backup until acceptance.
 
 ## Reconciliation gate
 
-Migration may be marked successful only after all checks pass:
+Do not declare migration successful until all checks pass:
 
-- Table and row counts are accounted for, including soft-deleted rows.
-- Active, deleted, and total transaction counts reconcile.
+- All legacy tables and row counts are accounted for, including soft-deleted rows.
+- Total, active, and deleted transaction counts reconcile.
 - Debit, credit, and transfer totals match exactly in paise.
 - Net balance and monthly totals match exactly.
-- Category/subcategory totals and category relationships reconcile; no historical category link is silently lost.
-- Budget count and each budget amount/month/category relationship match.
-- Transfer group and destination relationships remain intact.
+- Category/subcategory totals and transaction category references reconcile without lost historical links.
+- Budget counts, amounts, months, and category relationships match.
+- Transfer group/destination relationships remain intact.
 - Settings and relevant timestamps are preserved.
 - `PRAGMA integrity_check` reports `ok`; foreign-key checks have no unexplained violations.
-- CSV import counts are explained as imported, intentionally skipped duplicates, or rejected with row-level reasons.
+- CSV results are fully explained as imported, duplicate-skipped, or rejected with row-level reasons.
 
-Any mismatch blocks cutover. Restore/recovery is done by discarding the trial copy and starting again from the verified backup; never overwrite the sole original.
+Any mismatch blocks cutover. Discard the trial copy and restart from the verified backup; never overwrite the only original.
 
 ## Rollback and cutover
 
-There is no live cutover in this audit. On acceptance, first create another verified recovery backup, then explicitly select the migrated database as the application database. Keep the original database immutable and identifiable for rollback. Restore must validate the selected file and create a recovery backup before changing the active path.
+There is no live cutover in this work. After explicit acceptance, make another verified recovery backup and deliberately select the migrated database for application use. Keep the original identifiable and immutable for rollback. Restore must validate its source and create a recovery backup before replacing any active database.
 
 ## Unresolved inputs
 
-- Original SQLite database file and actual schema/version.
-- Actual source record counts and reconciliation totals.
-- Whether September/October CSV rows already exist in the database.
+- Original SQLite file and actual schema/version.
+- Actual source counts and reconciliation totals.
+- Whether the September/October CSV rows are already present in the database.
 - Whether additional application backup files exist.
-- Whether the reported local database has uncommitted writes or additional tables.
+- Whether the source has additional tables, columns, constraints, or writes not represented by the checked-in legacy baseline.

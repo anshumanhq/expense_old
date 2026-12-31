@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<h1>Tasks</h1>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Category <input name="category" value="personal"></label>
+  <label>Priority <select name="priority">{% for value in priorities %}<option value="{{ value }}" {% if value=='medium' %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select></label>
+  <label>Status <select name="status">{% for value in statuses %}<option value="{{ value }}" {% if value=='inbox' %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+  <label>Due date <input type="date" name="due_date"></label>
+  <label>Estimated minutes <input type="number" min="1" name="estimated_minutes"></label>
+  <label>Linked goal <select name="goal_id"><option value="">None</option>{% for goal in goals %}<option value="{{ goal.id }}">{{ goal.title }}</option>{% endfor %}</select></label>
+  <label>Linked project <select name="project_id"><option value="">None</option>{% for project in projects %}<option value="{{ project.id }}">{{ project.title }}</option>{% endfor %}</select></label>
+  <label class="full">Description <textarea name="description"></textarea></label>
+  <div class="full"><button class="btn primary" type="submit">Add task</button></div>
+</form>
+<form method="get" class="filters">
+  <select name="status"><option value="">All statuses</option>{% for value in statuses %}<option value="{{ value }}" {% if selected_status==value %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">Filter</button><a class="btn" href="{{ url_for('tasks.index') }}">Reset</a>
+</form>
+<table class="tbl">
+  <thead><tr><th>Task</th><th>Due</th><th>Priority</th><th>Links</th><th>Dependencies</th><th>Status</th><th>Update</th></tr></thead>
+  <tbody>
+  {% for task in tasks %}
+    <tr>
+      <td>{{ task.title }}{% if task.description %}<div class="muted">{{ task.description }}</div>{% endif %}</td>
+      <td>{{ task.due_date or '—' }}</td><td>{{ task.priority|title }}</td>
+      <td>{% if task.goal %}Goal: {{ task.goal.title }}{% endif %}{% if task.project %}<br>Project: {{ task.project.title }}{% endif %}</td>
+      <td>
+        {{ dependency_map.get(task.id, [])|join(', ') or '—' }}
+        <form method="post" action="{{ url_for('tasks.add_dependency', task_id=task.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="depends_on_id" required><option value="">Depends on…</option>{% for candidate in tasks if candidate.id != task.id %}<option value="{{ candidate.id }}">{{ candidate.title }}</option>{% endfor %}</select>
+          <button class="link" type="submit">Link</button>
+        </form>
+      </td>
+      <td>{{ task.status|replace('_',' ')|title }}</td>
+      <td><form method="post" action="{{ url_for('tasks.update_status', task_id=task.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status">{% for value in statuses %}<option value="{{ value }}" {% if task.status==value %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+        <button class="link" type="submit">Save</button>
+      </form></td>
+    </tr>
+    {% if task.change_history %}
+    <tr><td colspan="7"><details><summary>Task history ({{ task.change_history|length }})</summary>
+      <ol class="history">{% for change in task.change_history|sort(attribute='created_at', reverse=true) %}<li>{{ change.change_type|title }} · {{ change.created_at }} · {{ change.old_values }} → {{ change.new_values }}</li>{% endfor %}</ol>
+    </details></td></tr>
+    {% endif %}
+  {% else %}
+    <tr><td colspan="7" class="empty">No tasks match this view.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

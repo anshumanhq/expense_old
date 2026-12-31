@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Expense Tracker{% endblock %}</title>
+<title>{% block title %}Personal OS 2027{% endblock %}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <aside class="sidebar">
-  <div class="brand">₹ Expense</div>
+  <div class="brand">Personal OS <span class="muted">2027</span></div>
   <nav>
     <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+    <a href="{{ url_for('goals.index') }}">Goals</a>
+    <a href="{{ url_for('projects.index') }}">Projects</a>
+    <a href="{{ url_for('tasks.index') }}">Tasks</a>
+    <a href="{{ url_for('journal.index') }}">Daily Journal</a>
+    <a href="{{ url_for('ideas.index') }}">Ideas Inbox</a>
+    <a href="{{ url_for('academics.index') }}">Academics</a>
+    <a href="{{ url_for('academics.calendar') }}">Exam Calendar</a>
+    <hr>
+    <a href="{{ url_for('dashboard.index') }}">Financial Dashboard</a>
     <a href="{{ url_for('transactions.list_view') }}">Transactions</a>
     <a href="{{ url_for('analytics.index') }}">Analytics</a>
     <a href="{{ url_for('budgets.index') }}">Budgets</a>

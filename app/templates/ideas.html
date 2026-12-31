@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Ideas Inbox{% endblock %}
+{% block content %}
+<h1>Ideas Inbox</h1>
+<p class="muted">Capturing an idea does not add it to your active commitments.</p>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Category <input name="category" value="other"></label>
+  <label>Priority <select name="priority">{% for value in priorities %}<option value="{{ value }}" {% if value=='medium' %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select></label>
+  <label>Estimated effort (minutes) <input type="number" min="1" name="estimated_effort_minutes"></label>
+  <label>Related goal <select name="goal_id"><option value="">None</option>{% for goal in goals %}<option value="{{ goal.id }}">{{ goal.title }}</option>{% endfor %}</select></label>
+  <label class="full">Description <textarea name="description"></textarea></label>
+  <label class="full">Notes <textarea name="notes"></textarea></label>
+  <div class="full"><button class="btn primary" type="submit">Capture idea</button></div>
+</form>
+<h2>Inbox</h2>
+{% for idea in ideas %}
+  <article class="panel">
+    <div class="overview-row"><h3>{{ idea.title }}</h3><span>{{ idea.captured_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
+    <p>{{ idea.description or '' }}</p>
+    <p class="muted">{{ idea.category }} · {{ idea.priority }}{% if idea.goal %} · Goal: {{ idea.goal.title }}{% endif %}</p>
+    {% if idea.status == 'converted' %}
+      {% if idea.converted_task %}<p>Created task: <a href="{{ url_for('tasks.index') }}">{{ idea.converted_task.title }}</a></p>{% endif %}
+      {% if idea.converted_project %}<p>Created project: <a href="{{ url_for('projects.detail', project_id=idea.converted_project.id) }}">{{ idea.converted_project.title }}</a></p>{% endif %}
+    {% else %}
+      <form method="post" action="{{ url_for('ideas.update_status', idea_id=idea.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status">{% for value in statuses %}<option value="{{ value }}" {% if idea.status==value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select>
+        <button class="btn small" type="submit">Update status</button>
+      </form>
+      {% if idea.status == 'accepted' %}
+      <form method="post" action="{{ url_for('ideas.convert', idea_id=idea.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="target_type"><option value="task">Task</option><option value="project">Project</option></select>
+        <button class="btn small" type="submit">Convert idea</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </article>
+{% else %}
+  <p class="empty">No ideas captured.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<h1>Projects</h1>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Category <input name="category" value="other" required></label>
+  <label>Status <select name="status">{% for value in statuses %}<option value="{{ value }}" {% if value=='idea' %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+  <label>Priority <select name="priority">{% for value in priorities %}<option value="{{ value }}" {% if value=='medium' %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select></label>
+  <label>Linked active goal <select name="goal_id"><option value="">None</option>{% for goal in goals %}<option value="{{ goal.id }}">{{ goal.title }}</option>{% endfor %}</select></label>
+  <label>Start date <input type="date" name="start_date"></label>
+  <label>Target date <input type="date" name="target_date"></label>
+  <label class="full">Description <textarea name="description"></textarea></label>
+  <div class="full"><button class="btn primary" type="submit">Create project</button></div>
+</form>
+<h2>Project board</h2>
+<table class="tbl">
+  <thead><tr><th>Project</th><th>Status</th><th>Goal</th><th>Progress</th><th>Target date</th></tr></thead>
+  <tbody>
+  {% for project in projects %}
+    <tr><td><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></td>
+      <td>{{ project.status|replace('_',' ')|title }}</td>
+      <td>{{ project.goal.title if project.goal else '—' }}</td>
+      <td>{{ project.progress }}%</td><td>{{ project.target_date or '—' }}</td></tr>
+  {% else %}
+    <tr><td colspan="5" class="empty">No projects recorded.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('academics.semester_detail', semester_id=subject.semester_id) }}">{{ subject.semester.name }}</a> · {{ subject.semester.academic_year.name }}</p>
+<h1>{{ subject.name }}{% if subject.code %} <span class="muted">({{ subject.code }})</span>{% endif %}</h1>
+<p class="muted">{% if subject.teacher %}{{ subject.teacher }} · {% endif %}{{ subject.credits if subject.credits is not none else 'No credits set' }}</p>
+<div class="cards">
+  <div class="card"><div class="label">Syllabus completion</div><div class="value">{{ progress.percent }}%</div><div class="muted">{{ progress.completed }} of {{ progress.total }} topics</div></div>
+  <div class="card"><div class="label">Study time</div><div class="value">{{ study_minutes // 60 }}h {{ study_minutes % 60 }}m</div></div>
+</div>
+<h2>Syllabus</h2>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create_unit">
+  <label>Unit title <input name="title" maxlength="160" required></label>
+  <label>Unit number <input type="number" name="position" min="1"></label>
+  <div class="full"><button class="btn" type="submit">Add unit</button></div>
+</form>
+{% for unit in subject.units %}
+<section class="panel">
+  <h3>Unit {{ unit.position }} · {{ unit.title }}</h3>
+  <form method="post" action="{{ url_for('academics.create_chapter', unit_id=unit.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="title" maxlength="160" placeholder="Chapter title" required>
+    <input type="number" name="position" min="1" placeholder="Chapter number">
+    <button class="btn small" type="submit">Add chapter</button>
+  </form>
+  {% for chapter in unit.chapters %}
+  <section class="panel">
+    <h4>Chapter {{ chapter.position }} · {{ chapter.title }}</h4>
+    <form method="post" action="{{ url_for('academics.create_topic', chapter_id=chapter.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="title" maxlength="200" placeholder="Topic title" required>
+      <input type="number" name="position" min="1" placeholder="Topic number">
+      <input type="number" name="estimated_minutes" min="1" placeholder="Est. minutes">
+      <button class="btn small" type="submit">Add topic</button>
+    </form>
+    {% for topic in chapter.topics %}
+    <div class="overview-row topic-row">
+      <span>{{ topic.position }}. {{ topic.title }}{% if topic.estimated_minutes %}<small class="muted"> · {{ topic.estimated_minutes }} min</small>{% endif %}</span>
+      <form method="post" action="{{ url_for('academics.update_topic', topic_id=topic.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status">{% for status in topic_statuses %}<option value="{{ status }}" {% if topic.status==status %}selected{% endif %}>{{ status|replace('_',' ')|title }}</option>{% endfor %}</select>
+        <select name="confidence"><option value="">Confidence</option>{% for score in range(1,6) %}<option value="{{ score }}" {% if topic.confidence==score %}selected{% endif %}>{{ score }}</option>{% endfor %}</select>
+        <select name="difficulty"><option value="">Difficulty</option>{% for score in range(1,6) %}<option value="{{ score }}" {% if topic.difficulty==score %}selected{% endif %}>{{ score }}</option>{% endfor %}</select>
+        <input name="notes" value="{{ topic.notes or '' }}" placeholder="Topic notes">
+        <button class="link" type="submit">Save</button>
+      </form>
+    </div>
+    {% else %}<p class="muted">No topics recorded in this chapter.</p>{% endfor %}
+  </section>
+  {% else %}<p class="muted">No chapters recorded in this unit.</p>{% endfor %}
+</section>
+{% else %}
+<p class="empty">Add a unit to start tracking syllabus topics.</p>
+{% endfor %}
+
+<div class="overview-grid">
+  <section class="panel">
+    <h2>Log study session</h2>
+    <form method="post" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create_session">
+      <label>Start <input type="datetime-local" name="start_at" value="{{ now_value }}" required></label>
+      <label>End <input type="datetime-local" name="end_at" required></label>
+      <label>Topic <select name="topic_id"><option value="">Subject-level session</option>{% for unit in subject.units %}{% for chapter in unit.chapters %}{% for topic in chapter.topics %}<option value="{{ topic.id }}">{{ unit.title }} · {{ chapter.title }} · {{ topic.title }}</option>{% endfor %}{% endfor %}{% endfor %}</select></label>
+      <label>Study method <input name="study_method" maxlength="80" placeholder="Reading, problems, lecture…"></label>
+      <label>Productivity (1–5) <input type="number" name="productivity" min="1" max="5"></label>
+      <label class="full">Notes <textarea name="notes"></textarea></label>
+      <div class="full"><button class="btn primary" type="submit">Save study session</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Add assessment</h2>
+    <form method="post" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create_exam">
+      <label>Name <input name="name" maxlength="160" required></label>
+      <label>Type <input name="assessment_type" maxlength="40" value="exam" required></label>
+      <label>Date <input type="date" name="exam_date" required></label>
+      <label>Maximum marks <input type="number" name="maximum_marks" min="0.01" step="0.01" required></label>
+      <label>Obtained marks <input type="number" name="obtained_marks" min="0" step="0.01"></label>
+      <label class="full">Notes <textarea name="notes"></textarea></label>
+      <div class="full"><button class="btn primary" type="submit">Save assessment</button></div>
+    </form>
+  </section>
+</div>
+
+<h2>Study history</h2>
+<table class="tbl"><thead><tr><th>Started</th><th>Topic</th><th>Duration</th><th>Method</th><th>Productivity</th></tr></thead><tbody>
+{% for session in sessions %}
+  <tr><td>{{ session.start_at }}</td><td>{{ session.topic.title if session.topic else 'Subject-level' }}</td><td>{{ session.duration_minutes }} min</td><td>{{ session.study_method or '—' }}</td><td>{{ session.productivity or '—' }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No study sessions logged.</td></tr>{% endfor %}
+</tbody></table>
+<h2>Assessments</h2>
+<table class="tbl"><thead><tr><th>Name</th><th>Date</th><th>Type</th><th>Result</th></tr></thead><tbody>
+{% for exam in subject.exams %}
+  <tr><td>{{ exam.name }}</td><td>{{ exam.exam_date }}</td><td>{{ exam.assessment_type|title }}</td><td>
+    <form method="post" action="{{ url_for('academics.update_exam_result', exam_id=exam.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="number" name="obtained_marks" min="0" max="{{ exam.maximum_marks }}" step="0.01" value="{{ exam.obtained_marks if exam.obtained_marks is not none else '' }}" placeholder="Score">
+      <span>/ {{ exam.maximum_marks }}</span><button class="link" type="submit">Save result</button>
+    </form>
+  </td></tr>
+{% else %}<tr><td colspan="4" class="empty">No assessments recorded.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

@@ -14,6 +14,12 @@
       {% endfor %}
     </select>
   </label>
+  <label id="transfer-destination-field"
+    {% if not tx or tx.transaction_type != 'transfer' %}hidden{% endif %}>
+    Transfer to account
+    <input type="text" name="transfer_to_account"
+      value="{{ tx.transfer_to_account if tx else '' }}">
+  </label>
   <label>Description
     <input type="text" name="description" id="desc" required
       value="{{ tx.description if tx else '' }}">
@@ -57,6 +63,12 @@
 {% endblock %}
 {% block scripts %}
 <script>
+const typeSelect = document.getElementById('type-select');
+const transferDestination = document.getElementById('transfer-destination-field');
+typeSelect.addEventListener('change', () => {
+  transferDestination.hidden = typeSelect.value !== 'transfer';
+});
+
 document.getElementById('ai-suggest').addEventListener('click', async () => {
   const desc = document.getElementById('desc').value;
   const type = document.getElementById('type-select').value;
@@ -70,7 +82,7 @@ document.getElementById('ai-suggest').addEventListener('click', async () => {
   const data = await r.json();
   const box = document.getElementById('ai-result');
   if (data.suggestion) {
-    box.innerHTML = `AI: <b>${data.suggestion.category_name}</b> (${(data.suggestion.confidence*100).toFixed(0)}%) — ${data.suggestion.reason || ''}`;
+    box.textContent = `AI: ${data.suggestion.category_name} (${(data.suggestion.confidence*100).toFixed(0)}%) — ${data.suggestion.reason || ''}`;
     document.getElementById('cat-select').value = data.suggestion.category_id;
   } else {
     box.textContent = `AI unavailable: ${data.error || 'unknown'}`;

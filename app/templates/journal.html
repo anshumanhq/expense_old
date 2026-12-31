@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Daily Journal{% endblock %}
+{% block content %}
+<h1>Daily Journal</h1>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Date <input type="date" name="entry_date" value="{{ today }}" required></label>
+  <label>Title <input name="title" maxlength="200"></label>
+  <label>Mood / tag <input name="mood" maxlength="32"></label>
+  <label class="full">Entry <textarea name="body" required rows="6" placeholder="Write what actually happened. No entry is created for a missed day."></textarea></label>
+  <div class="full"><button class="btn primary" type="submit">Save entry</button></div>
+</form>
+<form method="get" class="filters">
+  <input type="date" name="date" value="{{ selected_date }}">
+  <button class="btn" type="submit">Filter day</button><a class="btn" href="{{ url_for('journal.index') }}">Show recent</a>
+</form>
+{% for entry in entries %}
+  <article class="panel">
+    <h2>{{ entry.title or entry.entry_date }}</h2>
+    <p class="muted">{{ entry.entry_date }}{% if entry.mood %} · {{ entry.mood }}{% endif %}</p>
+    <div class="journal-body">{{ entry.body }}</div>
+  </article>
+{% else %}
+  <p class="empty">No journal entries for this view.</p>
+{% endfor %}
+{% endblock %}

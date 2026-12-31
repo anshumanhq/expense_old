@@ -30,10 +30,17 @@ def resolve_period(period, year=None, month=None, start=None, end=None):
         return date(today.year, 1, 1), date(today.year + 1, 1, 1)
     if period == "last_year":
         return date(today.year - 1, 1, 1), date(today.year, 1, 1)
-    if period == "specific_month" and year and month:
-        s = date(int(year), int(month), 1)
+    if period == "specific_month":
+        if year in (None, "") or month in (None, ""):
+            raise ValueError("Year and month are required for a specific month.")
+        try:
+            s = date(int(year), int(month), 1)
+        except (TypeError, ValueError):
+            raise ValueError("Invalid year or month.") from None
         return s, _first_of_next_month(s)
-    if period == "custom" and start and end:
+    if period == "custom":
+        if not start or not end:
+            raise ValueError("Both start and end dates are required for a custom range.")
         s = _parse_date(start); e = _parse_date(end)
         if not s or not e:
             raise ValueError("Invalid custom date range")

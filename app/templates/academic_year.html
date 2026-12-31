@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ year.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('academics.index') }}">Academics</a></p>
+<h1>{{ year.name }}</h1>
+<p class="muted">{{ year.institution or 'Institution not set' }}{% if year.degree %} · {{ year.degree }}{% endif %}{% if year.branch %} · {{ year.branch }}{% endif %}</p>
+<p>{{ year.start_date }} – {{ year.end_date }}{% if year.is_active %} · Active academic year{% endif %}</p>
+<div class="cards">
+  <div class="card"><div class="label">Subjects</div><div class="value">{{ summary.subjects }}</div></div>
+  <div class="card"><div class="label">Syllabus complete</div><div class="value">{{ summary.progress_percent }}%</div></div>
+  <div class="card"><div class="label">Study time</div><div class="value">{{ summary.study_minutes // 60 }}h {{ summary.study_minutes % 60 }}m</div></div>
+</div>
+<h2>Add semester</h2>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="name" maxlength="80" placeholder="Semester 1" required></label>
+  <label>Sequence <input type="number" name="sequence" min="1" required></label>
+  <label>Start date <input type="date" name="start_date"></label>
+  <label>End date <input type="date" name="end_date"></label>
+  <div class="full"><button class="btn primary" type="submit">Add semester</button></div>
+</form>
+<h2>Semesters</h2>
+{% for semester in year.semesters %}
+<section class="panel">
+  <h3><a href="{{ url_for('academics.semester_detail', semester_id=semester.id) }}">{{ semester.name }}</a></h3>
+  <p>{{ semester.start_date or 'Dates not set' }}{% if semester.end_date %} – {{ semester.end_date }}{% endif %} · {{ semester.subjects|length }} subjects</p>
+  {% for item in summary.subject_summaries if item.subject.semester_id == semester.id %}
+  <div class="overview-row">
+    <a href="{{ url_for('academics.subject_detail', subject_id=item.subject.id) }}">{{ item.subject.name }}</a>
+    <span>{{ item.progress.percent }}% · {{ item.study_minutes // 60 }}h {{ item.study_minutes % 60 }}m{% if item.weak_topics %} · {{ item.weak_topics }} weak topics{% endif %}</span>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<p class="empty">No semesters recorded.</p>
+{% endfor %}
+{% endblock %}

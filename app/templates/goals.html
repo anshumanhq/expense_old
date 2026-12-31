@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Goals{% endblock %}
+{% block content %}
+<h1>Goals</h1>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Category
+    <select name="category">{% for value in categories %}<option value="{{ value }}">{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Timeframe
+    <select name="timeframe">{% for value in timeframes %}<option value="{{ value }}">{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Status
+    <select name="status">{% for value in statuses %}<option value="{{ value }}" {% if value=='draft' %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Priority
+    <select name="priority">{% for value in priorities %}<option value="{{ value }}" {% if value=='medium' %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Parent goal
+    <select name="parent_goal_id"><option value="">None</option>{% for parent in parent_goals %}<option value="{{ parent.id }}">{{ parent.title }} ({{ parent.timeframe }})</option>{% endfor %}</select>
+  </label>
+  <label>Start date <input type="date" name="start_date"></label>
+  <label>Target date <input type="date" name="target_date"></label>
+  <label>Success criteria <textarea name="success_criteria"></textarea></label>
+  <label>Motivation <textarea name="motivation"></textarea></label>
+  <label class="full">Description <textarea name="description"></textarea></label>
+  <div class="full"><button class="btn primary" type="submit">Create goal</button></div>
+</form>
+<h2>Recorded goals</h2>
+<table class="tbl">
+  <thead><tr><th>Goal</th><th>Timeframe</th><th>Status</th><th>Progress</th><th>Target</th><th>History</th></tr></thead>
+  <tbody>
+  {% for goal in goals %}
+    <tr>
+      <td><a href="{{ url_for('goals.edit', goal_id=goal.id) }}">{{ goal.title }}</a>{% if goal.is_locked %}<span class="badge">Locked</span>{% endif %}</td>
+      <td>{{ goal.timeframe|replace('_',' ')|title }}</td>
+      <td>{{ goal.status|title }}</td><td>{{ goal.progress }}%</td>
+      <td>{{ goal.target_date or '—' }}</td><td>{{ goal.change_history|length }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No goals recorded yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

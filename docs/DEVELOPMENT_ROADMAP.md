@@ -1,67 +1,70 @@
 # Personal OS 2027 Development Roadmap
 
-This roadmap begins with protection and evidence-based migration, then evolves the existing Flask application incrementally. Existing finance URLs, behavior, and data remain compatibility requirements. Completion claims must be backed by automated tests and, where indicated, application verification.
+This roadmap evolves the existing Flask application incrementally. Existing finance URLs, behavior, and data remain compatibility requirements. Completion claims require automated evidence and, where indicated, verification in the running application.
 
 ## Stage 1 — Audit and protection
 
-- [x] Inspect the tracked source, routes, models, templates, services, tests, configuration, and scripts.
-- [x] Record the existing source-based baseline and audit findings.
-- [x] Identify the legacy database path and note that it is not available in the Git checkout.
-- [ ] Obtain and verify a SQLite online backup of the actual database.
-- [ ] Inspect actual SQLite schema, migration state, record counts, and financial reconciliation.
-- [ ] Expand financial regression tests for routes, transfers, categories, budgets, imports, exports, and soft deletion.
-- [ ] Replace unsafe startup schema creation with reviewed migrations.
-- [ ] Resolve critical security, import atomicity, category-history, and backup/restore issues.
+- [x] Inspect source, routes, models, templates, services, tests, configuration, dependencies, and scripts.
+- [x] Record the existing source baseline, audit findings, and preservation boundary.
+- [x] Remove the September/October finance CSVs from public Git history at the user's request; retain ignored local copies for future import.
+- [x] Add backup and restore scripts using SQLite's online backup API, validation, explicit restore confirmation, and a recovery backup.
+- [x] Add financial safety/regression coverage for transaction validation, filtering, category references, and CSV import behavior.
+- [ ] Obtain and verify an online backup of the actual SQLite database.
+- [ ] Inspect actual schema, table/record counts, migration state, and financial reconciliation.
+- [ ] Reconcile the actual database and CSV files on disposable copies before any real-data cutover.
 
-**Exit gate:** A verified backup exists; legacy database reconciliation is captured; the existing finance regression suite passes on a database copy.
+**Exit gate:** The real source has a verified backup; actual legacy data reconciles; the finance regression suite passes against a copy.
 
-## Stage 2 — Core platform foundation
+## Stage 2 — Migration and platform foundation
 
-- [ ] Establish safe Alembic migrations and schema documentation.
-- [ ] Add configuration validation, secret handling, logging, consistent errors, health checks, and secure local access defaults.
-- [ ] Add audit/history foundations and global search.
-- [ ] Build unified navigation and responsive design system while preserving existing finance URLs.
+- [x] Add Alembic baseline verification and additive Personal OS migrations; test fresh, matching-legacy, and partial-schema cases on disposable databases.
+- [x] Restrict `db.create_all()` to configurations that explicitly opt in (currently tests); ordinary application startup expects migrations.
+- [x] Add production secret validation, database health check, API error responses, and startup migration/category-seeding checks.
+- [x] Document architecture, schema, security, API, AI, backup/restore, testing, and user workflows.
+- [ ] Verify the migration baseline against the actual legacy database; generate a tailored migration if it differs.
+- [ ] Resolve SQLite overall-budget uniqueness and finish broader logging, upload/API limits, authentication boundary, and security review.
+- [ ] Complete unified responsive navigation, accessibility, and global search.
 
 ## Stage 3 — Personal OS core
 
-- [ ] Dashboard widgets and date-range configuration backed by real records.
-- [ ] Journal and activity log.
-- [ ] Universal tasks, dependencies, recurrence, history, and views.
-- [ ] Goals, milestones, goal lock/change inbox, history, and weekly review.
-- [ ] Projects, milestones, linked tasks/goals, and progress history.
-- [ ] Ideas inbox and reviewed conversion workflows.
+- [x] Data-backed overview dashboard for current finance, goals, projects, tasks, journal, and ideas records.
+- [x] Journal entries with date-based capture and history.
+- [x] Tasks with due dates, dependencies, cycle validation, completion gates, and change history.
+- [x] Goals with annual-goal protection and change history.
+- [x] Projects with milestones and progress history.
+- [x] Idea capture and explicit acceptance/conversion to a task or project.
+- [ ] Complete dashboard widget configuration/date filters, journal search/calendar/summaries, recurring tasks, goal reviews/change inbox, project Kanban/timeline, and idea similarity review.
 
 ## Stage 4 — Academic management
 
-- [ ] Academic hierarchy, subjects, units, chapters, and topics.
-- [ ] Study sessions and topic status/confidence/revision history.
-- [ ] Exams/results and academic analytics with explicit progress calculations.
+- [x] Academic year/institution/degree/branch, semester, subject, unit, chapter, and topic hierarchy.
+- [x] Study sessions, topic status/confidence/difficulty, syllabus progress, assessments/results, and upcoming exam view.
+- [ ] Study-hour trends, grade/performance analytics, topic progress history, and academic review reports.
 
 ## Stage 5 — AI assistant
 
-- [ ] Provider abstraction, context retrieval, and structured validated tools.
-- [ ] Draft/confirmation workflow with audit events and action-risk levels.
-- [ ] Hindi, English, and Hinglish request handling, while keeping all core workflows usable without AI.
-- [ ] Token/request controls and tests for untrusted inputs and invalid tool arguments.
+- [ ] Provider abstraction, scoped context retrieval, and validated structured tools.
+- [ ] Draft/confirmation flow with action-risk levels and audit records.
+- [ ] Hindi, English, and Hinglish support while keeping core workflows usable offline.
+- [ ] Request/token controls and tests for untrusted inputs, invalid tools, and data minimization.
 
 ## Stage 6 — Calendar, reporting, and knowledge
 
-- [ ] Persistent reminders and calendar views.
-- [ ] Daily/weekly/monthly/yearly reports based only on stored records.
-- [ ] Searchable knowledge base and cross-module links.
+- [ ] Persistent reminders and daily/weekly/monthly/agenda views.
+- [ ] Daily, weekly, monthly, and yearly cross-module reports from stored records only.
+- [ ] Searchable knowledge base with links to subjects, projects, goals, tasks, and journal entries.
 - [ ] Financial reports for month, quarter, calendar year, Indian financial year, and custom ranges.
 
 ## Stage 7 — Backup, polish, and acceptance
 
-- [ ] SQLite online backup, integrity validation, safe restore preview/confirmation, retention, and tests.
-- [ ] Mobile/accessibility/performance review and user acceptance across modules.
-- [ ] Full regression, migration, security, and module test suites.
-- [ ] User/developer/security/API documentation updated to actual behavior.
-- [ ] Final finance reconciliation on the accepted migrated database.
+- [x] Test backup and restore safeguards against temporary databases.
+- [ ] Add scheduled backups, retention, and in-app restore preview/confirmation.
+- [ ] Complete mobile, accessibility, performance, and user-acceptance review across modules.
+- [ ] Run full regression, migration, and security validation after feature completion.
+- [ ] Complete final documentation and finance reconciliation on the accepted migrated database.
 
-## Current execution constraints
+## Current constraints
 
-- The actual local SQLite database is absent from the cloned repository. Do not claim its migration or reconciliation is complete.
-- Python 3.12.3 is available in this environment, but pytest is not currently installed; test execution is pending environment setup.
-- No migration files are checked into the repository, so there is no known Alembic revision to apply.
-- AI credentials are optional and must be configured outside Git; do not request them in chat or commit them.
+- The actual `instance/expense_tracker.db` is absent from this checkout. Do not claim its schema inspection, migration, or reconciliation is complete.
+- Migration tests use disposable databases, including a model-matching fixture; they do not contain the user's historical data.
+- AI credentials are optional and must be configured outside Git. Never request them in chat or commit them.

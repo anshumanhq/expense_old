@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Exam Calendar{% endblock %}
+{% block content %}
+<h1>Upcoming assessments</h1>
+<p class="muted">The next 30 days from {{ today }}.</p>
+<table class="tbl"><thead><tr><th>Date</th><th>Assessment</th><th>Subject</th><th>Type</th><th>Result</th></tr></thead><tbody>
+{% for exam in exams %}
+  <tr><td>{{ exam.exam_date }}</td><td>{{ exam.name }}</td><td><a href="{{ url_for('academics.subject_detail', subject_id=exam.subject_id) }}">{{ exam.subject.name }}</a></td><td>{{ exam.assessment_type|title }}</td><td>{% if exam.obtained_marks is not none %}{{ exam.obtained_marks }} / {{ exam.maximum_marks }}{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No assessments scheduled in the next 30 days.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

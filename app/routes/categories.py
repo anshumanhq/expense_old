@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
+from sqlalchemy import or_
 from ..extensions import db
-from ..models import Category
+from ..models import Budget, Category, Transaction
 
 bp = Blueprint("categories", __name__)
 
@@ -40,6 +41,16 @@ def delete(cat_id):
         flash("Not found.", "error")
     elif cat.is_default:
         flash("Default categories cannot be deleted.", "error")
+    elif (
+        Transaction.query.filter(
+            or_(
+                Transaction.category_id == cat.id,
+                Transaction.ai_suggested_category_id == cat.id,
+            )
+        ).first()
+        or Budget.query.filter_by(category_id=cat.id).first()
+    ):
+        flash("Category is in use and cannot be deleted without losing historical data.", "error")
     else:
         db.session.delete(cat)
         db.session.commit()

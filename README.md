@@ -1,45 +1,45 @@
-# AI Personal Expense Tracker
+# Personal OS 2027
 
-Local Windows app for personal finance: transaction CRUD, advanced filters,
-Chart.js analytics, AI-powered categorization & insights via OpenRouter,
-CSV import, CSV/Excel export, budgets, backups.
+Personal OS 2027 is being built by evolving the existing Flask expense tracker without discarding its finance code or data. Existing finance features remain alongside goals with change history and annual-goal locking, tasks and dependencies, projects and milestones, a daily journal, an idea inbox, and academic years/semesters/subjects/syllabus tracking with study sessions and assessments.
 
-## Install
+Academic analytics are still partial; the cross-module AI assistant, personal calendar/reminders, knowledge base, and complete reporting suite are not implemented yet. See `docs/IMPLEMENTATION_STATUS.md` and `docs/FEATURE_ACCEPTANCE_MATRIX.md` for evidence-based status.
 
-1. Install Python 3.10+ from python.org (tick "Add to PATH").
-2. Open the project folder, double-click `setup.bat`.
-3. (Optional) Edit `.env` and set `OPENROUTER_API_KEY`.
-4. Double-click `start.bat`.
-5. Open http://127.0.0.1:5000 in your browser.
+## Install and run on Windows
 
-## Configure OpenRouter
+1. Install Python 3.10+ from python.org.
+2. Open the project folder and run `setup.bat`.
+3. Optionally set `OPENROUTER_API_KEY` in the local `.env` for existing finance categorization/insights.
+4. Run `start.bat`; it applies Alembic migrations, initializes defaults only when the category table is empty, and then launches the app.
+5. Open http://127.0.0.1:5000.
 
-- Sign up at openrouter.ai, create an API key.
-- Add `OPENROUTER_API_KEY=sk-...` to `.env`.
-- Optionally set `OPENROUTER_MODEL` (default: `openai/gpt-4o-mini`).
-- Test in Settings page or leave blank — all non-AI features still work.
+Do not commit `.env`, SQLite databases, backups, or the local September/October CSV import files. They are ignored by Git.
 
-## Backup / Restore
+## Migration and data safety
 
-- Backup: `python scripts/backup.py` → writes `backups/expense_tracker_<ts>.db`.
-- Restore: `python scripts/restore.py backups/<file>.db`.
+The first migration creates the legacy finance schema on a fresh database. When it finds existing legacy tables, it compares the schema to the checked-in baseline and aborts without stamping if the schema is partial or differs. Subsequent revisions add Personal OS core and academic tables without rewriting transaction data.
 
-## Demo data (optional)
+Before applying migrations to a real finance database, create and verify a SQLite online backup and reconcile the actual schema. The original database was not available in this development session; no real database migration or financial reconciliation has been performed. Read `docs/DATA_MIGRATION_PLAN.md` first.
 
-`python scripts/demo_data.py` — only inserts when DB is empty.
+## Configure AI
 
-## Run tests
+- Configure `OPENROUTER_API_KEY` and optionally `OPENROUTER_MODEL` in `.env`.
+- The current AI functionality is limited to transaction categorization and finance insights.
+- The rest of the application remains usable when AI is unavailable.
+
+## Backup / restore
+
+- Backup: `python scripts/backup.py` creates and integrity-checks a consistent SQLite online backup in `backups/`.
+- Restore: stop the application, then run `python scripts/restore.py backups/<file>.db --confirm`. The source is validated and the current database is saved as a recovery backup before replacement.
+- Scheduled backups, retention, and an in-app restore preview are not implemented yet. See `docs/BACKUP_RESTORE.md`.
+
+## Tests
+
+```text
+python -m pytest -q
 ```
-venv\Scripts\activate
-pytest -q
-```
 
-## Known limitations
+Migration tests use disposable databases, including a schema-matching legacy fixture; they do not contain or replace the user's historical data.
 
-- Single-user, local-only. No authentication is implemented (bind to 127.0.0.1).
-- The SQLite file lives at `instance/expense_tracker.db`. It is **not**
-  encrypted; use BitLocker or similar at the OS level.
-- AI responses are treated as untrusted. They are validated against
-  existing categories but should not be relied on for accounting.
-- Migrations: run `flask db upgrade` after pulling updates (setup.bat does
-  this automatically on first launch).
+## Deployment and security
+
+The app is intended for a single local user and should bind to `127.0.0.1`. Production startup requires `APP_ENV=production` and a unique `SECRET_KEY` at least 32 characters long. The SQLite database is not encrypted; use operating-system disk encryption and keep backups private.

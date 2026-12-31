@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<h1>{{ project.title }}</h1>
+<p>{{ project.description or 'No project description.' }}</p>
+<p>Status: {{ project.status|replace('_',' ')|title }} · {{ project.progress }}%</p>
+<form method="post" action="{{ url_for('projects.update_status', project_id=project.id) }}" class="filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <select name="status">{% for value in ['idea','planning','active','on_hold','completed','cancelled','archived'] %}<option value="{{ value }}" {% if project.status==value %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">Update status</button>
+</form>
+{% if project.goal %}<p>Linked goal: <a href="{{ url_for('goals.edit', goal_id=project.goal.id) }}">{{ project.goal.title }}</a></p>{% endif %}
+<h2>Milestones</h2>
+<form method="post" class="filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input name="title" maxlength="200" placeholder="Milestone" required>
+  <input type="date" name="due_date">
+  <button class="btn primary" type="submit">Add milestone</button>
+</form>
+<ul>
+{% for milestone in project.milestones|sort(attribute='due_date') %}
+  <li>
+    {{ milestone.title }}{% if milestone.due_date %} · due {{ milestone.due_date }}{% endif %}
+    {% if milestone.is_completed %} <span class="badge">Completed</span>{% endif %}
+    <form method="post" action="{{ url_for('projects.toggle_milestone', milestone_id=milestone.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="completed" value="{{ 0 if milestone.is_completed else 1 }}">
+      <button class="link" type="submit">{{ 'Reopen' if milestone.is_completed else 'Complete' }}</button>
+    </form>
+  </li>
+{% else %}
+  <li>No milestones recorded.</li>
+{% endfor %}
+</ul>
+<h2>Progress history</h2>
+<ol class="history">
+{% for change in project.change_history|sort(attribute='created_at', reverse=true) %}
+  <li>{{ change.change_type|replace('_',' ')|title }} · {{ change.created_at }} · {{ change.old_values }} → {{ change.new_values }}</li>
+{% else %}
+  <li>No progress changes recorded.</li>
+{% endfor %}
+</ol>
+<a class="btn" href="{{ url_for('projects.index') }}">Back to projects</a>
+{% endblock %}

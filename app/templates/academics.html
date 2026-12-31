@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Academic Management{% endblock %}
+{% block content %}
+<h1>Academic Management</h1>
+<p class="muted">Syllabus progress uses equal topic weights: completed and revised topics count as complete.</p>
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Academic year <input name="name" maxlength="120" placeholder="2026-2027" required></label>
+  <label>Institution <input name="institution" maxlength="160"></label>
+  <label>Degree <input name="degree" maxlength="120"></label>
+  <label>Branch <input name="branch" maxlength="120"></label>
+  <label>Start date <input type="date" name="start_date" required></label>
+  <label>End date <input type="date" name="end_date" required></label>
+  <div class="full"><button class="btn primary" type="submit">Add academic year</button></div>
+</form>
+<h2>Academic years</h2>
+<div class="overview-grid">
+  {% for year in years %}
+  <section class="panel">
+    <h3><a href="{{ url_for('academics.year_detail', year_id=year.id) }}">{{ year.name }}</a></h3>
+    <p>{{ year.start_date }} – {{ year.end_date }}{% if year.is_active %} · <strong>Active</strong>{% endif %}</p>
+    <p>{{ summaries[year.id].subjects }} subjects · {{ summaries[year.id].progress_percent }}% syllabus · {{ summaries[year.id].study_minutes // 60 }}h {{ summaries[year.id].study_minutes % 60 }}m studied</p>
+    {% if not year.is_active %}
+    <form method="post" action="{{ url_for('academics.activate_year', year_id=year.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">Set active</button>
+    </form>
+    {% endif %}
+  </section>
+  {% else %}
+  <p class="empty">No academic year recorded yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

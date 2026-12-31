@@ -46,3 +46,24 @@ def test_empty_result_set(app):
         q, _, _ = build_transaction_query(f)
         t = accounting_service.totals(q)
         assert t["expense_paise"] == 0 and t["total_count"] == 0
+
+
+def test_custom_period_requires_both_dates():
+    with pytest.raises(ValueError, match="Both start and end dates"):
+        parse_filters({"period": "custom", "start": "2026-10-01"})
+
+
+def test_specific_month_rejects_invalid_month():
+    with pytest.raises(ValueError, match="Invalid year or month"):
+        parse_filters({"period": "specific_month", "year": "2026", "month": "13"})
+
+
+def test_false_filter_values_are_not_treated_as_true():
+    filters = parse_filters({"period": "all", "uncategorized": "0", "confirmed_only": "false"})
+    assert filters["uncategorized"] is False
+    assert filters["confirmed_only"] is False
+
+
+def test_invalid_boolean_filter_is_rejected():
+    with pytest.raises(ValueError, match="Invalid confirmed_only filter"):
+        parse_filters({"confirmed_only": "sometimes"})

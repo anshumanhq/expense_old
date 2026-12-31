@@ -29,6 +29,7 @@ def test_invalid_json_returns_error(app):
         svc = CategorizationService()
         fake = MagicMock()
         fake.ok = True
+        fake.status_code = 200
         fake.json.return_value = {"choices": [{"message": {"content": "not json"}}]}
         with patch("app.services.categorization_service.requests.post", return_value=fake):
             res = svc.suggest("Rent")
@@ -44,6 +45,7 @@ def test_low_confidence_rejected(app):
         cat = Category.query.first()
         fake = MagicMock()
         fake.ok = True
+        fake.status_code = 200
         import json
         fake.json.return_value = {"choices": [{"message": {"content": json.dumps({
             "suggested_type": "debit", "category": cat.name,

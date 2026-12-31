@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Edit Goal{% endblock %}
+{% block content %}
+<h1>Edit goal</h1>
+{% if goal.is_locked %}
+<p class="flash flash-error">This active annual goal is locked against silent changes.</p>
+{% endif %}
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title <input name="title" maxlength="200" required value="{{ goal.title }}"></label>
+  <label>Category
+    <select name="category">{% for value in categories %}<option value="{{ value }}" {% if goal.category==value %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Timeframe
+    <select name="timeframe">{% for value in timeframes %}<option value="{{ value }}" {% if goal.timeframe==value %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Status
+    <select name="status">{% for value in statuses %}<option value="{{ value }}" {% if goal.status==value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Priority
+    <select name="priority">{% for value in priorities %}<option value="{{ value }}" {% if goal.priority==value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select>
+  </label>
+  <label>Progress (0–100) <input type="number" min="0" max="100" name="progress" value="{{ goal.progress }}" required></label>
+  <label>Parent goal
+    <select name="parent_goal_id"><option value="">None</option>{% for parent in parent_goals %}<option value="{{ parent.id }}" {% if goal.parent_goal_id==parent.id %}selected{% endif %}>{{ parent.title }} ({{ parent.timeframe }})</option>{% endfor %}</select>
+  </label>
+  <label>Start date <input type="date" name="start_date" value="{{ goal.start_date or '' }}"></label>
+  <label>Target date <input type="date" name="target_date" value="{{ goal.target_date or '' }}"></label>
+  <label>Success criteria <textarea name="success_criteria">{{ goal.success_criteria or '' }}</textarea></label>
+  <label>Motivation <textarea name="motivation">{{ goal.motivation or '' }}</textarea></label>
+  <label class="full">Description <textarea name="description">{{ goal.description or '' }}</textarea></label>
+  {% if goal.is_locked %}
+  <label class="full"><input type="checkbox" name="confirm_goal_change" value="1"> I explicitly confirm changes to this locked annual goal.</label>
+  <label class="full">Reason for change <textarea name="change_reason"></textarea></label>
+  {% endif %}
+  <div class="full"><button class="btn primary" type="submit">Save goal</button> <a class="btn" href="{{ url_for('goals.index') }}">Cancel</a></div>
+</form>
+<h2>Change history</h2>
+<ol class="history">
+{% for change in goal.change_history|sort(attribute='created_at', reverse=true) %}
+  <li><strong>{{ change.change_type|title }}</strong> · {{ change.created_at }}{% if change.reason %}<p>{{ change.reason }}</p>{% endif %}</li>
+{% else %}
+  <li>No changes recorded.</li>
+{% endfor %}
+</ol>
+{% endblock %}

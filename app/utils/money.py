@@ -1,4 +1,4 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 def to_paise(rupees):
     """Convert user-entered rupees (str/float/Decimal) to integer paise."""
@@ -6,9 +6,14 @@ def to_paise(rupees):
         return None
     try:
         d = Decimal(str(rupees))
-    except Exception:
+        if not d.is_finite():
+            raise ValueError
+        paise = int((d * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, TypeError, ValueError, OverflowError):
         raise ValueError(f"Invalid amount: {rupees!r}")
-    return int((d * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    if not -(2**63) <= paise <= 2**63 - 1:
+        raise ValueError("Amount exceeds the supported paise range.")
+    return paise
 
 def paise_to_rupees(paise):
     if paise is None:

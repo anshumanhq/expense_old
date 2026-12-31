@@ -1,7 +1,92 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Personal OS Dashboard{% endblock %}
 {% block content %}
-<h1>Dashboard</h1>
+<h1>Personal OS Dashboard</h1>
+<p class="muted">{{ today.strftime('%A, %d %B %Y') }}</p>
+<div class="cards">
+  <div class="card"><div class="label">Tasks due today</div>
+    <div class="value">{{ today_tasks|length }}</div></div>
+  <div class="card"><div class="label">Completed today</div>
+    <div class="value">{{ today_tasks|selectattr('status', 'equalto', 'completed')|list|length }}</div></div>
+  <div class="card"><div class="label">Today's expenses</div>
+    <div class="value">{{ today_totals.expense_paise|inr }}</div></div>
+  <div class="card"><div class="label">Today's income</div>
+    <div class="value">{{ today_totals.income_paise|inr }}</div></div>
+  <div class="card"><div class="label">Active goals</div>
+    <div class="value">{{ active_goals|length }}</div></div>
+  <div class="card"><div class="label">Active projects</div>
+    <div class="value">{{ active_projects|length }}</div></div>
+</div>
+<div class="quick-actions">
+  <a class="btn primary" href="{{ url_for('transactions.new') }}">Add expense / income</a>
+  <a class="btn" href="{{ url_for('tasks.index') }}">Add task</a>
+  <a class="btn" href="{{ url_for('journal.index') }}">Write journal</a>
+  <a class="btn" href="{{ url_for('ideas.index') }}">Capture idea</a>
+</div>
+<div class="overview-grid">
+  <section class="panel">
+    <h2>Academics</h2>
+    {% if active_academic_year %}
+      <a href="{{ url_for('academics.year_detail', year_id=active_academic_year.id) }}">{{ active_academic_year.name }}</a>
+      <div class="overview-row"><span>Syllabus completion</span><span>{{ academic_summary.progress_percent }}%</span></div>
+      <div class="overview-row"><span>Study time</span><span>{{ (academic_summary.study_minutes // 60) }}h {{ academic_summary.study_minutes % 60 }}m</span></div>
+      {% for exam in upcoming_exams[:3] %}
+        <div class="overview-row"><span>{{ exam.subject.name }} · {{ exam.name }}</span><span>{{ exam.exam_date }}</span></div>
+      {% else %}
+        <p class="muted">No upcoming assessments recorded.</p>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No active academic year.</p>
+    {% endif %}
+    <a class="btn" href="{{ url_for('academics.index') }}">Manage academics</a>
+  </section>
+  <section class="panel">
+    <h2>Today's tasks</h2>
+    {% for task in today_tasks %}
+      <div class="overview-row">
+        <span>{{ task.title }}</span>
+        <span class="muted">{{ task.status.replace('_', ' ') }}</span>
+      </div>
+    {% else %}
+      <p class="muted">No tasks due today.</p>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Active goals</h2>
+    {% for goal in active_goals[:5] %}
+      <div class="overview-row">
+        <a href="{{ url_for('goals.edit', goal_id=goal.id) }}">{{ goal.title }}</a>
+        <span>{{ goal.progress }}%</span>
+      </div>
+    {% else %}
+      <p class="muted">No active goals recorded.</p>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Active projects</h2>
+    {% for project in active_projects[:5] %}
+      <div class="overview-row">
+        <a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a>
+        <span>{{ project.progress }}%</span>
+      </div>
+    {% else %}
+      <p class="muted">No active projects recorded.</p>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Journal today</h2>
+    {% for entry in recent_journal %}
+      <div class="overview-row">
+        <span>{{ entry.title or entry.body[:90] }}</span>
+        <span class="muted">{{ entry.created_at.strftime('%H:%M') }}</span>
+      </div>
+    {% else %}
+      <p class="muted">No journal entry today.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<h2>This month in finance</h2>
 {% if empty %}
 <div class="empty-state">
   <h2>No transactions yet</h2>

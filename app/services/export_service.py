@@ -26,7 +26,9 @@ def transactions_csv(query, filters_meta=None):
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(["Date", "Type", "Amount (INR)", "Description", "Category",
-                "Subcategory", "Account", "Payment Method", "Notes"])
+                "Subcategory", "Account", "Payment Method", "Notes",
+                "Is Recurring", "Is Essential", "Transfer Group ID",
+                "Transfer To Account"])
     for t in query.order_by(Transaction.transaction_date, Transaction.id).yield_per(500):
         w.writerow([
             t.transaction_date.isoformat(),
@@ -38,6 +40,10 @@ def transactions_csv(query, filters_meta=None):
             _safe(t.account or ""),
             _safe(t.payment_method or ""),
             _safe(t.notes or ""),
+            t.is_recurring,
+            t.is_essential,
+            _safe(t.transfer_group_id or ""),
+            _safe(t.transfer_to_account or ""),
         ])
     return out.getvalue()
 
@@ -68,7 +74,9 @@ def build_excel(query, breakdown, totals, filters_meta=None, budgets=None):
     ws = wb.active
     ws.title = "Transactions"
     headers = ["Date", "Type", "Amount (INR)", "Description", "Category",
-               "Subcategory", "Account", "Payment Method", "Notes"]
+               "Subcategory", "Account", "Payment Method", "Notes",
+               "Is Recurring", "Is Essential", "Transfer Group ID",
+               "Transfer To Account"]
     ws.append(headers)
     for c in ws[1]:
         c.font = bold; c.fill = fill
@@ -84,6 +92,10 @@ def build_excel(query, breakdown, totals, filters_meta=None, budgets=None):
             _safe(t.account or ""),
             _safe(t.payment_method or ""),
             _safe(t.notes or ""),
+            t.is_recurring,
+            t.is_essential,
+            _safe(t.transfer_group_id or ""),
+            _safe(t.transfer_to_account or ""),
         ])
     for col in range(1, len(headers) + 1):
         ws.column_dimensions[get_column_letter(col)].width = 20
