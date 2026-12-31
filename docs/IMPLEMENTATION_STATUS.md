@@ -5,7 +5,7 @@ Repository revision at audit start: `388ceae`
 
 ## Current state
 
-The existing Flask expense tracker was inspected. This pass added audit/continuation documentation only; no application code, database, or financial data was modified. Personal OS modules have not yet been implemented. Existing-feature status reflects source inspection, not end-to-end runtime verification.
+The existing Flask expense tracker was inspected. This pass added audit/continuation documentation and removed the two tracked finance CSVs from the public Git history at the user's request; their local ignored copies remain intact. No application code or database was modified. Personal OS modules have not yet been implemented. Existing-feature status reflects source inspection, not end-to-end runtime verification.
 
 ## Completed in this pass
 
@@ -15,6 +15,7 @@ The existing Flask expense tracker was inspected. This pass added audit/continua
 - [x] Added `docs/DEVELOPMENT_ROADMAP.md`.
 - [x] Added `docs/FEATURE_ACCEPTANCE_MATRIX.md`.
 - [x] Recorded repository and local-database availability limitations.
+- [x] Rewrote public `main` without the finance CSVs; added an ignore rule to prevent re-adding local copies.
 
 ## Unverified / blocked
 

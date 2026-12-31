@@ -9,7 +9,7 @@ The GitHub repository was cloned and its tracked application source, templates, 
 
 The database path reported by the user is `instance/expense_tracker.db`; the file is excluded from Git and is not present in the cloned repository. The actual SQLite schema, row counts, constraints, migration version, and financial totals therefore remain **unverified**. The empty/untracked `migrations` directory in the supplied tree is not a usable migration history. No data migration or database mutation has been run.
 
-The CSV files `import-data/september_2026.csv` and `import-data/october_2026.csv` are tracked. Their contents are not duplicated in this audit.
+The initial revision tracked `import-data/september_2026.csv` and `import-data/october_2026.csv`. After confirming the repository was public, the user requested their removal from public Git history. The rewritten `main` no longer contains either file; local working copies remain ignored for future migration. Their contents are not duplicated in this audit.
 
 ## Architecture
 
